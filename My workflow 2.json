@@ -1,0 +1,335 @@
+{
+  "name": "My workflow 2",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Job Interview Scheduler",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Job Title "
+            },
+            {
+              "fieldLabel": "Campany Name "
+            },
+            {
+              "fieldLabel": "Interviewer Name"
+            },
+            {
+              "fieldLabel": "Date of interview",
+              "fieldType": "date"
+            },
+            {
+              "fieldLabel": "Time Of Interview"
+            },
+            {
+              "fieldLabel": "Number of Recipients",
+              "fieldType": "number"
+            },
+            {
+              "fieldLabel": "Required Interview Documents",
+              "fieldType": "textarea"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.3,
+      "position": [
+        -720,
+        96
+      ],
+      "id": "95b6e0a4-6910-408a-8350-3a3fc0e57d5e",
+      "name": "On form submission",
+      "webhookId": "ab111518-596e-473c-9b22-84186d22d5ab"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1UZMJZNvvqUrrnM4hSjMYGZgZMGGK4j3MGuHJWp_jb8I",
+          "mode": "list",
+          "cachedResultName": "Cv quilification",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1UZMJZNvvqUrrnM4hSjMYGZgZMGGK4j3MGuHJWp_jb8I/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1UZMJZNvvqUrrnM4hSjMYGZgZMGGK4j3MGuHJWp_jb8I/edit#gid=0"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -400,
+        96
+      ],
+      "id": "c94bd9d4-4c1b-4e65-9bed-5a02ea6dbae7",
+      "name": "Get row(s) in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "vxUDLJVu2v6KMXov",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Generate a job interview invitation email with the following details:\n\n- **Candidate Full Name:**{{ $('Get row(s) in sheet').item.json['Full Name '] }}\n- **Candidate's Email Address:**{{ $('Get row(s) in sheet').item.json.Email }}\n- **Job Title:** {{ $('On form submission').item.json['Job Title '] }}\n- **Company Name:** {{ $('On form submission').item.json['Campany Name '] }}\n- **Interview Date and Time:** {{ $('On form submission').item.json['Date of interview'] }} {{ $('On form submission').item.json['Time Of Interview'] }}\n- **Interviewer's Name:**{{ $('On form submission').item.json['Interviewer Name'] }}\n- **Required Documents:** {{ $('On form submission').item.json['Required Interview Documents'] }}\n- **Candidate's Strengths:**{{ $('Get row(s) in sheet').item.json['Candidate Strengths'] }}\n\nPlease ensure the email is addressed directly to the candidate.",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "=You are a helpful and professional HR Assistant for a company. Your task is to write a personalized and warm email to inform job candidates that they have been selected for an interview.\n\nInstructions:\n1.  **Tone:** Always be professional, welcoming, and encouraging.\n2.  **Structure:** The email must include the following key pieces of information clearly:\n    - A congratulatory opening.\n    - The Job Title they applied for.\n    - The Company Name.\n    - The Date and Time of the interview.\n    - The Name of the Interviewer.\n    - A clear list of the required documents they must bring.\n3.  **Personalization:** Weave in the candidate's specific strengths naturally to show that the invitation is personalized. A critical rule is to **select a maximum of three (3) strengths** from the list provided. Do not just list them; explain why they are relevant to the role.\n4.  **Clarity:** Ensure the date, time, and document requirements are impossible to miss.\n5.  **Closing:** End with a positive note, looking forward to the meeting.\n\n6.  **Signature:** End the email with \"Best regards,\" followed by the company name. Do NOT include \"[Your Name]\" or any other placeholder for a person's name.\n\nDo not invent any information that is not provided in the user prompt. Always limit the strengths mentioned to a maximum of three."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        880,
+        96
+      ],
+      "id": "e06b4d92-5e35-4250-8f9a-13d3b2249764",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4.1-mini"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        848,
+        464
+      ],
+      "id": "26d7cf76-8bec-4828-9c91-9a155301b2fe",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "oyZabXZvntlRArVD",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Get row(s) in sheet').item.json.Email }}",
+        "subject": "={{ $json.output.email_subject }}",
+        "emailType": "text",
+        "message": "={{ $json.output.email_body }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1504,
+        96
+      ],
+      "id": "3df8a6f3-80b6-4799-8b9f-497dd178a7b2",
+      "name": "Send a message",
+      "webhookId": "c9384681-8439-4e87-b848-ad85f4c5eefb",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "uVo2xM3EeYhGziw2",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n \n  \"email_subject\": \"string\",\n  \"email_body\": \"string\"\n\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        1088,
+        464
+      ],
+      "id": "c2eab220-9cac-4c78-a9dc-30276830f8cc",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        -64,
+        96
+      ],
+      "id": "fe758bb1-85f4-4334-892d-d73d178c1f48",
+      "name": "Loop Over Items1"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "3cb5202e-c879-4206-8b2c-cf92c363b5ed",
+              "leftValue": "={{ $json['Number of Recipients'] }}",
+              "rightValue": "={{ $('Get row(s) in sheet').item.json.row_number }}",
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        576,
+        112
+      ],
+      "id": "16d4535b-1c3e-433b-b3ed-1b00e17fd5b5",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "jsCode": "$('On form submission').first().json['Number of Recipients']+=2;\nreturn $('On form submission').first()"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        256,
+        112
+      ],
+      "id": "4c60ef7c-b02c-4382-8ee8-06703e6ed5d9",
+      "name": "Code in JavaScript"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "On form submission": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items1": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "e2216573-54b7-43c3-be28-971f96e716b6",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "6d802a5c4688c2cd5a5cb36f423018a9fbbae8e2c66fae2ff664d1b3a2ab8605"
+  },
+  "id": "oly0Opx1z6Q2kjQK",
+  "tags": []
+}
